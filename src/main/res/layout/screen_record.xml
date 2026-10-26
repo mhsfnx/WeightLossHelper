@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen_record"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/page_horizontal_margin"
+        android:paddingTop="18dp"
+        android:paddingRight="@dimen/page_horizontal_margin"
+        android:paddingBottom="28dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/record_current"
+                android:textAppearance="@style/TextAppearance.WeightLoss.PageTitle" />
+
+            <TextView
+                android:id="@+id/record_edit"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:drawableLeft="@drawable/ic_edit"
+                android:drawablePadding="5dp"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingLeft="8dp"
+                android:paddingRight="4dp"
+                android:text="@string/record_edit"
+                android:textColor="@color/accent"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.WeightLoss.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/record_body_data"
+                android:textAppearance="@style/TextAppearance.WeightLoss.SectionTitle" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/record_current_weight_label"
+                        android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+
+                    <TextView
+                        android:id="@+id/current_weight"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/record_weight_unit"
+                        android:textColor="@color/text_primary"
+                        android:textSize="28sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/record_bmi_label"
+                        android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+
+                    <TextView
+                        android:id="@+id/current_bmi"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/record_bmi_value"
+                        android:textColor="@color/text_primary"
+                        android:textSize="28sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@color/outline" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/record_bmr_label"
+                        android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+
+                    <TextView
+                        android:id="@+id/current_bmr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/record_bmr_value"
+                        android:textColor="@color/text_primary"
+                        android:textSize="22sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:background="@color/outline" />
+
+            <TextView
+                android:id="@+id/profile_summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="13dp"
+                android:text="@string/record_profile_summary"
+                android:textAppearance="@style/TextAppearance.WeightLoss.Caption"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/record_weight_section"
+                android:textAppearance="@style/TextAppearance.WeightLoss.SectionTitle" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_toggle_container"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="2dp">
+
+                <TextView
+                    android:id="@+id/weight_week"
+                    style="@style/Widget.WeightLoss.Toggle"
+                    android:background="@drawable/bg_toggle_selected"
+                    android:text="@string/record_week"
+                    android:textColor="@color/on_accent" />
+
+                <TextView
+                    android:id="@+id/weight_month"
+                    style="@style/Widget.WeightLoss.Toggle"
+                    android:text="@string/record_month" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.WeightLoss.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <com.weightloss.helper.ui.chart.WeightLineChartView
+                android:id="@+id/weight_chart"
+                android:layout_width="match_parent"
+                android:layout_height="190dp"
+                android:contentDescription="@string/record_weight_chart_description" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/record_weight_caption"
+                    android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_legend_weight" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:text="@string/record_weight_legend"
+                    android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_legend_target" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/record_bmi_legend"
+                    android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/record_calorie_section"
+                android:textAppearance="@style/TextAppearance.WeightLoss.SectionTitle" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_toggle_container"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="2dp">
+
+                <TextView
+                    android:id="@+id/calorie_week"
+                    style="@style/Widget.WeightLoss.Toggle"
+                    android:background="@drawable/bg_toggle_selected"
+                    android:text="@string/record_week"
+                    android:textColor="@color/on_accent" />
+
+                <TextView
+                    android:id="@+id/calorie_month"
+                    style="@style/Widget.WeightLoss.Toggle"
+                    android:text="@string/record_month" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.WeightLoss.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <com.weightloss.helper.ui.chart.CalorieBarChartView
+                android:id="@+id/calorie_chart"
+                android:layout_width="match_parent"
+                android:layout_height="190dp"
+                android:contentDescription="@string/record_calorie_chart_description" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/record_calorie_caption"
+                    android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginRight="5dp"
+                    android:background="@drawable/bg_legend_target" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/record_target_label"
+                    android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/record_exercise_section"
+                android:textAppearance="@style/TextAppearance.WeightLoss.SectionTitle" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_toggle_container"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="2dp">
+
+                <TextView
+                    android:id="@+id/exercise_week"
+                    style="@style/Widget.WeightLoss.Toggle"
+                    android:background="@drawable/bg_toggle_selected"
+                    android:text="@string/record_week"
+                    android:textColor="@color/on_accent" />
+
+                <TextView
+                    android:id="@+id/exercise_month"
+                    style="@style/Widget.WeightLoss.Toggle"
+                    android:text="@string/record_month" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Widget.WeightLoss.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <com.weightloss.helper.ui.chart.ExerciseBarChartView
+                android:id="@+id/exercise_chart"
+                android:layout_width="match_parent"
+                android:layout_height="190dp"
+                android:contentDescription="@string/record_exercise_chart_description" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="2dp"
+                android:text="@string/record_exercise_caption"
+                android:textAppearance="@style/TextAppearance.WeightLoss.Caption" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="surface">#FFFBF8</color>
+    <color name="surface_muted">#F2EFE8</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_primary">#20231F</color>
+    <color name="text_secondary">#6D726B</color>
+    <color name="accent">#4F6F52</color>
+    <color name="accent_soft">#E7EFE7</color>
+    <color name="accent_ring">#9DBAA1</color>
+    <color name="accent_ring_fill">#F3F8F3</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="outline">#E3E0D8</color>
+    <color name="chart_grid">#EDEAE3</color>
+    <color name="chart_bar">#8EA58E</color>
+    <color name="chart_exercise">#D58B61</color>
+    <color name="chart_target">#C2874F</color>
+    <color name="pressed_overlay">#165B745C</color>
+</resources>

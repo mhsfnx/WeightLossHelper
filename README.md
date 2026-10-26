@@ -1,0 +1,75 @@
+# WeightLossHelper
+
+WeightLossHelper（减重助手）是一款无广告、无社交的 Android 个人减重记录工具。应用使用自然语言对话、食物图片识别和本地数据库完成体重、饮食与运动记录，并将数据展示在记录页。
+
+项目不使用开发者服务器。用户档案、体重、饮食、运动和聊天记录保存在手机本地数据库中；AI 请求由 App 直接调用 DeepSeek 和 Qwen-VL 官方接口。
+
+## 当前功能
+
+- AI、记录、用户三页底部导航。
+- DeepSeek 多轮文本对话、Function Calling 和聊天历史恢复。
+- 通过自然语言新增或修改体重、饮食、运动记录。
+- 通过自然语言新增或修改身高、年龄、性别、目标体重和活动量。
+- Room 本地数据库，包含用户档案、体重、饮食、聊天、食物偏好和运动表。
+- 记录页显示当前体重、BMI、每日基础代谢、体重与 BMI 双折线、热量摄入柱状图和运动消耗柱状图。
+- 系统相机拍照和系统相册选图，支持最多 4 张待发送图片、取消和继续添加。
+- Qwen-VL 图片识别，自动区分食物和非食物；识别结果交给 DeepSeek 继续处理。
+- 食物识别信息包含名称、组成、份量、重量、热量和宏量营养素估算。
+- DeepSeek 账户余额查询。
+
+详细说明见 [FEATURES.md](FEATURES.md)。
+
+## 运行环境
+
+- Android 8.0（API 26）及以上
+- Android SDK 35
+- JDK 17
+- Android Studio 或 Gradle 8.13
+
+## 构建和安装
+
+在项目根目录运行：
+
+```bat
+gradlew.bat assembleDebug
+```
+
+连接已开启 USB 调试的 Android 设备后，双击：
+
+```text
+减肥，安装！.bat
+```
+
+脚本会编译 Debug APK、选择已授权设备、安装应用并启动主界面。
+
+## API Key
+
+首次使用 AI 前，在应用“用户”页设置：
+
+- DeepSeek API Key：文本对话、记录解析和 DeepSeek 余额查询。
+- Qwen-VL API Key：食物和非食物图片识别。
+
+Key 保存在 App 私有 `SharedPreferences`，不会写入源码或日志。当前尚未使用系统密钥库加密。
+
+## 数据与隐私
+
+- 持久化数据只保存在设备本地 Room 数据库中。
+- 图片不会发送给 DeepSeek；图片会压缩后发送给 Qwen-VL。
+- Qwen 返回的结构化识别文本会发送给 DeepSeek。
+- DeepSeek 会接收用户文字、聊天上下文、最近记录摘要和少量食物偏好。
+- 项目没有自建后端服务器。
+
+## 已知限制
+
+- AI 热量和份量均为估算值，不应作为精确营养测量。
+- Qwen-VL 余额暂时显示“暂不支持，请期待后续开发”。
+- 图片缩略图只在当前会话显示，聊天历史仅保存图片数量文字。
+- API Key 存储尚未加密。
+- 删除全部数据功能尚未接入用户界面。
+
+## 版本归档
+
+历史版本和当前源码压缩包位于 [releases](releases)。
+
+- 当前源码压缩包：`releases/current/WeightLossHelper-current-2026-10-27.zip`
+- 历史版本：`releases/history/WeightLossHelper-v1.0.rar`

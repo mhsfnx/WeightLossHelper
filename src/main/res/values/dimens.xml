@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_horizontal_margin">20dp</dimen>
+    <dimen name="card_corner_radius">20dp</dimen>
+    <dimen name="bottom_navigation_height">74dp</dimen>
+</resources>

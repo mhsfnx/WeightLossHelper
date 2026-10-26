@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">减重助手</string>
+    <string name="app_tagline">安静记录，慢慢变轻</string>
+
+    <string name="nav_record">记录</string>
+    <string name="nav_ai">AI</string>
+    <string name="nav_user">用户</string>
+
+    <string name="chat_title">AI 助手</string>
+    <string name="chat_online_badge">● 在线</string>
+    <string name="chat_greeting">你好！我是你的瘦身助手。\n今天想记录什么？</string>
+    <string name="chat_input_hint">发消息</string>
+    <string name="chat_camera_description">拍照或上传图片</string>
+    <string name="chat_send_description">发送消息</string>
+    <string name="chat_add_image_title">添加图片</string>
+    <string name="chat_take_photo">拍照</string>
+    <string name="chat_choose_gallery">从相册选择</string>
+    <string name="chat_camera_permission_denied">需要相机权限才能拍照。</string>
+    <string name="chat_camera_unavailable">未找到可用的相机应用。</string>
+    <string name="chat_image_failed">图片加载失败，请重新选择。</string>
+    <string name="chat_pending_images">待发送 %1$d 张</string>
+    <string name="chat_add_more_photo">加照片</string>
+    <string name="chat_cancel_attachments">取消</string>
+    <string name="chat_max_images">最多可添加 4 张图片。</string>
+    <string name="chat_image_count_message">%1$d 张图片</string>
+    <string name="chat_image_text_message">%1$s（附带 %2$d 张图片）</string>
+    <string name="chat_image_analysis_prompt">用户上传了 %1$d 张图片。用户文字描述：%2$s。\n千问视觉模型识别结果：\n%3$s\n请基于识别结果回复。若 is_food 为 true，根据食物名称、组成、份量和热量信息调用饮食记录工具；若为 false，则根据图片特征回答。不要声称看到了未提供的细节。</string>
+    <string name="chat_qwen_missing_key">请先在“用户”页面填写 Qwen-VL API Key。</string>
+    <string name="chat_recognizing_image">正在识别图片…</string>
+    <string name="chat_qwen_key_invalid">Qwen-VL Key 无效或没有权限，请检查用户页设置。</string>
+    <string name="chat_qwen_rate_limited">Qwen-VL 请求太频繁或额度不足，请稍后重试。</string>
+    <string name="chat_qwen_network_error">Qwen-VL 网络请求失败，请检查网络后重试。</string>
+    <string name="chat_qwen_server_error">Qwen-VL 返回 HTTP %1$d：%2$s</string>
+    <string name="chat_qwen_analysis_failed">图片识别失败，请重新选择图片或稍后再试。</string>
+    <string name="chat_no_image_description">无文字描述</string>
+    <string name="chat_image_content_description">聊天中的图片</string>
+    <string name="chat_empty_message">请先输入想记录的内容。</string>
+    <string name="chat_thinking">正在思考…</string>
+    <string name="chat_wait_for_reply">请等待当前回复完成。</string>
+    <string name="chat_history_loading">聊天记录正在载入，请稍候。</string>
+    <string name="chat_history_load_failed">聊天记录读取失败，本次仍可继续对话。</string>
+    <string name="chat_missing_key">请先到“用户”页面填写 DeepSeek API Key。</string>
+    <string name="chat_key_invalid">API Key 无效或没有权限，请到“用户”页面检查 DeepSeek Key。</string>
+    <string name="chat_rate_limited">请求太频繁或账户额度不足，请稍后再试。</string>
+    <string name="chat_network_error">网络连接失败，请检查网络后重试。</string>
+    <string name="chat_request_failed">请求失败，请稍后重试。</string>
+    <string name="chat_empty_response">AI 没有返回有效内容，请重试。</string>
+    <string name="chat_service_error">AI 服务暂时不可用（HTTP %1$d），请稍后重试。</string>
+    <string name="chat_record_parse_error">AI 找到了记录意图，但返回的体重或饮食数据不完整，请换一种说法重试。</string>
+    <string name="chat_record_save_failed">记录解析成功，但写入本地数据库失败，请重试。</string>
+    <string name="chat_weight_saved">已记录体重 %1$.1f kg。</string>
+    <string name="chat_diet_saved">已记录：%1$s，约 %2$.0f 千卡（%3$s）。热量是估算值，后续可以继续修正。</string>
+    <string name="chat_exercise_saved">已记录运动：%1$s %2$.0f 分钟，估算消耗 %3$.0f 千卡。</string>
+    <string name="chat_weight_updated">已修改体重记录：%1$.1f kg。</string>
+    <string name="chat_diet_updated">已修改饮食记录：%1$s，约 %2$.0f 千卡（%3$s）。</string>
+    <string name="chat_exercise_updated">已修改运动记录：%1$s %2$.0f 分钟，估算消耗 %3$.0f 千卡。</string>
+    <string name="chat_profile_updated">已更新身体档案。记录页会重新计算并显示 BMI 和每日基础代谢。</string>
+
+    <string name="record_current">当前</string>
+    <string name="record_edit">修改</string>
+    <string name="record_body_data">身体数据</string>
+    <string name="record_current_weight_label">当前体重</string>
+    <string name="record_weight_unit">-- kg</string>
+    <string name="record_bmi_label">BMI</string>
+    <string name="record_bmi_value">--</string>
+    <string name="record_bmr_label">基础代谢/日</string>
+    <string name="record_bmr_value">--</string>
+    <string name="record_bmr_format">%1$.0f</string>
+    <string name="record_profile_summary">性别 --  ·  身高 -- cm  ·  年龄 --</string>
+    <string name="record_weight_section">近期体重变化</string>
+    <string name="record_calorie_section">近期热量摄入</string>
+    <string name="record_exercise_section">近期热量消耗</string>
+    <string name="record_week">周</string>
+    <string name="record_month">月</string>
+    <string name="record_weight_caption">左轴体重 · 右轴 BMI</string>
+    <string name="record_weight_legend">体重</string>
+    <string name="record_bmi_legend">BMI</string>
+    <string name="record_calorie_caption">每日摄入 · 千卡</string>
+    <string name="record_exercise_caption">运动消耗 · 千卡</string>
+    <string name="record_target_label">推荐摄入</string>
+    <string name="record_weight_chart_description">近期体重与 BMI 双折线图</string>
+    <string name="record_calorie_chart_description">每日热量摄入柱状图</string>
+    <string name="record_exercise_chart_description">近期运动热量消耗柱状图</string>
+    <string name="chart_no_data">暂无记录</string>
+    <string name="record_weight_value">%1$.1f kg</string>
+    <string name="record_bmi_value_format">%1$.1f</string>
+    <string name="record_profile_format">性别 %1$s  ·  身高 %2$.0f cm  ·  年龄 %3$d</string>
+    <string name="record_profile_empty">尚未建立身体档案，点击“修改”开始记录</string>
+
+    <string name="profile_edit_title">修改身体档案</string>
+    <string name="profile_edit_hint">保存后会新增一条当前体重记录，历史数据不会删除。</string>
+    <string name="profile_gender_label">性别</string>
+    <string name="profile_age_label">年龄</string>
+    <string name="profile_height_label">身高（cm）</string>
+    <string name="profile_current_weight_label">当前体重（kg）</string>
+    <string name="profile_target_weight_label">目标体重（kg）</string>
+    <string name="profile_activity_label">日常活动量</string>
+    <string name="profile_taking_meds_label">正在服用减重相关药物</string>
+    <string name="profile_cancel">取消</string>
+    <string name="profile_save">保存</string>
+    <string name="profile_invalid_number">请完整填写有效的年龄、身高、当前体重和目标体重。</string>
+    <string name="profile_out_of_range">请检查输入范围：年龄 10-120，身高 80-250 cm，体重 20-400 kg。</string>
+    <string name="profile_saved">身体档案已保存</string>
+    <string name="profile_save_failed">档案保存失败，请重试。</string>
+
+    <string name="user_display_name">正在减肥的哥们 / 姐们</string>
+    <string name="user_local_hint">你的记录保存在当前设备</string>
+    <string name="user_balance_label">DeepSeek 余额</string>
+    <string name="user_balance_value">¥ --</string>
+    <string name="user_balance_hint">接入 API 后同步你的账户余额</string>
+    <string name="user_balance_loading">查询中…</string>
+    <string name="user_balance_missing_key">在 API Keys 中填写 DeepSeek Key</string>
+    <string name="user_balance_invalid">Key 无效或没有查询权限</string>
+    <string name="user_balance_network_error">网络异常，无法查询余额</string>
+    <string name="user_balance_failed">余额查询失败</string>
+    <string name="user_balance_amount">%1$s%2$s</string>
+    <string name="user_qwen_balance_label">Qwen-VL 余额</string>
+    <string name="user_qwen_balance_value">暂不支持</string>
+    <string name="user_qwen_balance_hint">请期待后续开发</string>
+    <string name="user_api_keys">设置 API Keys</string>
+    <string name="user_about">关于 WeightLossHelper</string>
+    <string name="user_privacy_note">无广告 · 无社交 · 数据优先留在本地</string>
+
+    <string name="api_dialog_title">API Keys</string>
+    <string name="api_dialog_intro">Key 仅保存在当前设备的应用私有存储中。</string>
+    <string name="api_deepseek_label">DeepSeek Key（文本）</string>
+    <string name="api_qwen_label">Qwen-VL Key（拍照）</string>
+    <string name="api_key_hint">粘贴 API Key</string>
+    <string name="api_qwen_optional">不使用拍照功能时可以不填写 Qwen-VL Key。</string>
+    <string name="api_save">保存</string>
+    <string name="api_cancel">取消</string>
+    <string name="api_saved">API Keys 已保存</string>
+
+    <string name="about_title">关于减重助手</string>
+    <string name="about_message">减重助手是一款以对话为核心的体重与饮食管理工具。\n\n当前版本正在搭建界面和本地记录能力，AI 估算仅供参考，所有记录都可以由你修正。</string>
+    <string name="about_close">知道了</string>
+
+    <string name="avatar_ai">AI</string>
+    <string name="avatar_user">我</string>
+
+    <string-array name="profile_genders">
+        <item>男</item>
+        <item>女</item>
+    </string-array>
+    <string-array name="profile_activity_levels">
+        <item>久坐少动</item>
+        <item>轻度活动</item>
+        <item>中度活动</item>
+        <item>高强度活动</item>
+    </string-array>
+</resources>
