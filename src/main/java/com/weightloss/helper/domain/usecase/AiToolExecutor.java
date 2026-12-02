@@ -2,6 +2,7 @@ package com.weightloss.helper.domain.usecase;
 
 import com.weightloss.helper.domain.ai.AiChatResponse;
 import com.weightloss.helper.domain.ai.AiToolInvocation;
+import com.weightloss.helper.domain.model.AiTimeContext;
 import com.weightloss.helper.domain.model.ProfileUpdate;
 import com.weightloss.helper.domain.model.RecordDraft;
 import com.weightloss.helper.domain.model.RecordUpdate;
@@ -40,9 +41,12 @@ public final class AiToolExecutor {
         List<RecordUpdate> updates;
         ProfileUpdate profileUpdate;
         try {
-            inserts = interpreter.interpret(invocations);
-            updates = interpreter.interpretUpdates(invocations);
-            profileUpdate = interpreter.interpretProfileUpdate(invocations);
+            AiTimeContext timeContext = AiTimeContext.now();
+            inserts = interpreter.interpret(invocations, timeContext);
+            updates = interpreter.interpretUpdates(invocations, timeContext);
+            profileUpdate = interpreter.interpretProfileUpdate(
+                    invocations,
+                    timeContext);
         } catch (RuntimeException error) {
             callback.onComplete(
                     null,

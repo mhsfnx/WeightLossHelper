@@ -4,12 +4,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.weightloss.helper.domain.ai.AiToolInvocation;
+import com.weightloss.helper.domain.model.AiTimeContext;
 import com.weightloss.helper.domain.model.RecordDraft;
 import com.weightloss.helper.domain.model.RecordUpdate;
 import com.weightloss.helper.domain.model.ProfileUpdate;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +27,12 @@ public final class AiToolCallInterpreter {
     public static final String UPDATE_PROFILE = "update_user_profile";
 
     public List<RecordDraft> interpret(List<AiToolInvocation> toolCalls) {
+        return interpret(toolCalls, AiTimeContext.now());
+    }
+
+    public List<RecordDraft> interpret(
+            List<AiToolInvocation> toolCalls,
+            AiTimeContext timeContext) {
         List<RecordDraft> drafts = new ArrayList<>();
         for (AiToolInvocation toolCall : toolCalls) {
             if (toolCall.getFunctionName() == null) {
@@ -35,17 +40,23 @@ public final class AiToolCallInterpreter {
             }
             JsonObject arguments = parseArguments(toolCall.getArgumentsJson());
             if (INSERT_WEIGHT.equals(toolCall.getFunctionName())) {
-                drafts.add(parseWeight(arguments));
+                drafts.add(parseWeight(arguments, timeContext));
             } else if (INSERT_DIET.equals(toolCall.getFunctionName())) {
-                drafts.add(parseDiet(arguments));
+                drafts.add(parseDiet(arguments, timeContext));
             } else if (INSERT_EXERCISE.equals(toolCall.getFunctionName())) {
-                drafts.add(parseExercise(arguments));
+                drafts.add(parseExercise(arguments, timeContext));
             }
         }
         return drafts;
     }
 
     public List<RecordUpdate> interpretUpdates(List<AiToolInvocation> toolCalls) {
+        return interpretUpdates(toolCalls, AiTimeContext.now());
+    }
+
+    public List<RecordUpdate> interpretUpdates(
+            List<AiToolInvocation> toolCalls,
+            AiTimeContext timeContext) {
         List<RecordUpdate> updates = new ArrayList<>();
         for (AiToolInvocation toolCall : toolCalls) {
             if (toolCall.getFunctionName() == null) {
@@ -63,11 +74,11 @@ public final class AiToolCallInterpreter {
                 throw new IllegalArgumentException("Record ID is invalid.");
             }
             if (UPDATE_WEIGHT.equals(functionName)) {
-                RecordDraft draft = parseWeight(arguments);
+                RecordDraft draft = parseWeight(arguments, timeContext);
                 updates.add(RecordUpdate.weight(
                         recordId, draft.getRecordDate(), draft.getWeight()));
             } else if (UPDATE_DIET.equals(functionName)) {
-                RecordDraft draft = parseDiet(arguments);
+                RecordDraft draft = parseDiet(arguments, timeContext);
                 updates.add(RecordUpdate.diet(
                         recordId,
                         draft.getRecordDate(),
@@ -78,7 +89,7 @@ public final class AiToolCallInterpreter {
                         draft.getCarbs(),
                         draft.getMealType()));
             } else if (UPDATE_EXERCISE.equals(functionName)) {
-                RecordDraft draft = parseExercise(arguments);
+                RecordDraft draft = parseExercise(arguments, timeContext);
                 updates.add(RecordUpdate.exercise(
                         recordId,
                         draft.getRecordDate(),
@@ -91,6 +102,12 @@ public final class AiToolCallInterpreter {
     }
 
     public ProfileUpdate interpretProfileUpdate(List<AiToolInvocation> toolCalls) {
+        return interpretProfileUpdate(toolCalls, AiTimeContext.now());
+    }
+
+    public ProfileUpdate interpretProfileUpdate(
+            List<AiToolInvocation> toolCalls,
+            AiTimeContext timeContext) {
         for (AiToolInvocation toolCall : toolCalls) {
             if (!UPDATE_PROFILE.equals(toolCall.getFunctionName())) {
                 continue;
@@ -102,13 +119,13 @@ public final class AiToolCallInterpreter {
             Double weight = nullableDouble(arguments, "current_weight");
             Double target = nullableDouble(arguments, "target_weight");
             Long targetDate = arguments.has("target_date")
-                    ? parseRecordDate(arguments, "target_date")
+                    ? parseRecordDate(arguments, "target_date", timeContext)
                     : null;
             Double dailyCalorieLimit = nullableDouble(arguments, "daily_calorie_limit");
             String activity = nullableString(arguments, "activity_level");
             Boolean takingMeds = nullableBoolean(arguments, "is_taking_meds");
             Long recordDate = arguments.has("record_date")
-                    ? parseRecordDate(arguments)
+                    ? parseRecordDate(arguments, "record_date", timeContext)
                     : null;
 
             if (gender == null && age == null && height == null && weight == null
@@ -139,15 +156,19 @@ public final class AiToolCallInterpreter {
         return null;
     }
 
-    private RecordDraft parseWeight(JsonObject arguments) {
+    private RecordDraft parseWeight(
+            JsonObject arguments,
+            AiTimeContext timeContext) {
         double weight = requiredDouble(arguments, "weight");
         if (weight < 20 || weight > 400) {
             throw new IllegalArgumentException("Weight is outside the supported range.");
         }
-        return RecordDraft.weight(parseRecordDate(arguments), weight);
+        return RecordDraft.weight(parseRecordDate(arguments, "record_date", timeContext), weight);
     }
 
-    private RecordDraft parseDiet(JsonObject arguments) {
+    private RecordDraft parseDiet(
+            JsonObject arguments,
+            AiTimeContext timeContext) {
         String foodName = requiredString(arguments, "food_name").trim();
         if (foodName.isEmpty()) {
             throw new IllegalArgumentException("Food name is missing.");
@@ -162,7 +183,7 @@ public final class AiToolCallInterpreter {
             throw new IllegalArgumentException("Calories are outside the supported range.");
         }
         return RecordDraft.diet(
-                parseRecordDate(arguments),
+                parseRecordDate(arguments, "record_date", timeContext),
                 foodName,
                 calories,
                 optionalDouble(arguments, "protein"),
@@ -171,7 +192,9 @@ public final class AiToolCallInterpreter {
                 optionalString(arguments, "meal_type"));
     }
 
-    private RecordDraft parseExercise(JsonObject arguments) {
+    private RecordDraft parseExercise(
+            JsonObject arguments,
+            AiTimeContext timeContext) {
         String activityName = requiredString(arguments, "activity_name").trim();
         if (activityName.isEmpty()) {
             throw new IllegalArgumentException("Activity name is missing.");
@@ -182,7 +205,10 @@ public final class AiToolCallInterpreter {
             throw new IllegalArgumentException("Exercise values are outside the supported range.");
         }
         return RecordDraft.exercise(
-                parseRecordDate(arguments), activityName, duration, calories);
+                parseRecordDate(arguments, "record_date", timeContext),
+                activityName,
+                duration,
+                calories);
     }
 
     private JsonObject parseArguments(String rawArguments) {
@@ -200,24 +226,19 @@ public final class AiToolCallInterpreter {
         }
     }
 
-    private long parseRecordDate(JsonObject arguments) {
-        return parseRecordDate(arguments, "record_date");
-    }
-
-    private long parseRecordDate(JsonObject arguments, String fieldName) {
+    private long parseRecordDate(
+            JsonObject arguments,
+            String fieldName,
+            AiTimeContext timeContext) {
         String rawDate = optionalString(arguments, fieldName).trim();
         if (!rawDate.isEmpty()) {
             try {
-                LocalDate date = LocalDate.parse(rawDate);
-                return date.atTime(12, 0)
-                        .atZone(ZoneId.systemDefault())
-                        .toInstant()
-                        .toEpochMilli();
+                return timeContext.resolveRecordDate(rawDate);
             } catch (DateTimeParseException ignored) {
                 // Fall back to now when the model returns an unsupported date.
             }
         }
-        return System.currentTimeMillis();
+        return timeContext.getEpochMillis();
     }
 
     private String requiredString(JsonObject object, String key) {

@@ -6,6 +6,7 @@ import com.weightloss.helper.data.remote.deepseek.DeepSeekChatResponse;
 import com.weightloss.helper.data.remote.deepseek.DeepSeekChatResult;
 import com.weightloss.helper.data.remote.deepseek.DeepSeekToolCall;
 import com.weightloss.helper.domain.ai.AiToolInvocation;
+import com.weightloss.helper.domain.model.AiTimeContext;
 import com.weightloss.helper.domain.model.RecordDraft;
 import com.weightloss.helper.domain.model.RecordUpdate;
 import com.weightloss.helper.domain.model.ProfileUpdate;
@@ -14,6 +15,8 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -146,6 +149,35 @@ public final class AiToolCallInterpreterTest {
         assertEquals(Double.valueOf(1800d), profile.getDailyCalorieLimit());
         assertTrue(profile.getTargetDate() > 0);
         assertTrue(profile.getRecordDate() > 0);
+    }
+
+    @Test
+    public void fallsBackToCapturedSystemTimeForInvalidRecordDate() {
+        ZonedDateTime fixed = ZonedDateTime.of(
+                2026,
+                12,
+                2,
+                15,
+                30,
+                0,
+                0,
+                ZoneId.of("Asia/Shanghai"));
+        AiTimeContext timeContext = AiTimeContext.at(
+                fixed.toInstant().toEpochMilli(),
+                fixed.getZone());
+        List<AiToolInvocation> calls = new ArrayList<>();
+        calls.add(new AiToolInvocation(
+                "weight-call",
+                "insert_weight_record",
+                "{\"weight\":72.5,\"record_date\":\"not-a-date\"}"));
+
+        List<RecordDraft> drafts = new AiToolCallInterpreter()
+                .interpret(calls, timeContext);
+
+        assertEquals(1, drafts.size());
+        assertEquals(
+                fixed.toInstant().toEpochMilli(),
+                drafts.get(0).getRecordDate());
     }
 
     private List<AiToolInvocation> toInvocations(DeepSeekChatResult result) {

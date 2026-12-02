@@ -37,6 +37,7 @@ public final class DeepSeekTextAiService implements TextAiService {
                 request.getFavoriteFoods(),
                 request.getRecentRecords(),
                 request.getDailyDietContext(),
+                request.getTimeContext(),
                 new DeepSeekChatRepository.ResultCallback() {
                     @Override
                     public void onSuccess(DeepSeekChatResult result) {

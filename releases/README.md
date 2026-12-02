@@ -4,7 +4,10 @@
 
 - [WeightLossHelper-v1.2-2026-12-02.zip](current/WeightLossHelper-v1.2-2026-12-02.zip)
 - [WeightLossHelper-v1.2-minimal-2026-12-02.zip](current/WeightLossHelper-v1.2-minimal-2026-12-02.zip)
-- [WeightLossHelper-v1.2-debug.apk](current/WeightLossHelper-v1.2-debug.apk)
+- [减重助手-v1.2.0.apk（直接下载安装）](current/减重助手-v1.2.0.apk)
+- [APK 安装压缩包（仅使用，无需开发）](current/WeightLossHelper-v1.2-apk-install-2026-12-02.zip)
+- [WeightLossHelper-v1.2-debug.apk（技术文件名）](current/WeightLossHelper-v1.2-debug.apk)
+- [仅使用版直接安装说明](../仅使用版-直接安装说明.txt)
 - [v1.2 更新说明](current/WeightLossHelper-v1.2-更新说明.md)
 - [v1.2 SHA-256 校验值](current/SHA256SUMS-v1.2.txt)
 - 包含当前完整源码、Gradle Wrapper、资源、测试、数据库 Schema 和安装脚本。

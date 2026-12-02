@@ -10,6 +10,8 @@ WeightLossHelper（减重助手）是一款无广告、无社交的 Android 个�
 
 - AI、记录、用户三页底部导航。
 - DeepSeek 多轮文本对话、Function Calling 和聊天历史恢复。
+- AI 使用温和、自然、有边界的“减重搭子”语气，避免机械模板化和说教。
+- 每次 AI 请求都会注入手机系统时间快照，用于解析今天、昨天、刚才等相对时间。
 - 通过自然语言新增或修改体重、饮食、运动记录。
 - 通过自然语言新增或修改身高、年龄、性别、目标体重和活动量。
 - Room 本地数据库，包含用户档案、体重、饮食、聊天、食物偏好和运动表。
@@ -25,6 +27,17 @@ WeightLossHelper（减重助手）是一款无广告、无社交的 Android 个�
 - 用户页提供“清除全部数据”，二次确认后会删除聊天、图片、健康记录、API Keys 和模型选择。
 
 详细说明见 [FEATURES.md](FEATURES.md)。
+
+## 仅使用版：直接安装 APK
+
+如果你只想在 Android 手机上使用，不想参与开发，不需要安装 Android Studio、JDK 或 Gradle。
+
+1. 下载 [减重助手-v1.2.0.apk](releases/current/减重助手-v1.2.0.apk)。
+2. 将 APK 发送到 Android 8.0 及以上手机。
+3. 点击 APK，按系统提示允许“安装未知应用”。
+4. 安装后打开“减重助手”，在“用户”页配置自己的 API Keys。
+
+完整步骤见 [仅使用版-直接安装说明.txt](仅使用版-直接安装说明.txt)。如果需要压缩包下载，也可以使用 [APK 安装压缩包](releases/current/WeightLossHelper-v1.2-apk-install-2026-12-02.zip)。
 
 ## 运行环境
 
@@ -79,7 +92,9 @@ Key 保存在 App 私有 `SharedPreferences`，不会写入源码或日志。当
 
 - 当前完整源码包：`releases/current/WeightLossHelper-v1.2-2026-12-02.zip`
 - 当前最小源码包：`releases/current/WeightLossHelper-v1.2-minimal-2026-12-02.zip`
+- 当前直接安装 APK：`releases/current/减重助手-v1.2.0.apk`
 - 当前 Debug APK：`releases/current/WeightLossHelper-v1.2-debug.apk`
+- 当前 APK 安装压缩包：`releases/current/WeightLossHelper-v1.2-apk-install-2026-12-02.zip`
 - 历史版本：`releases/history/WeightLossHelper-v1.0.rar`
 
 ## 质量与更新记录

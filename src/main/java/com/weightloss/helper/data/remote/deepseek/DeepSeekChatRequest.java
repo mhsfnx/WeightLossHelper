@@ -1,14 +1,11 @@
 package com.weightloss.helper.data.remote.deepseek;
 
 import com.google.gson.annotations.SerializedName;
+import com.weightloss.helper.domain.model.AiTimeContext;
 import com.weightloss.helper.domain.model.ChatMessage;
 import com.weightloss.helper.domain.model.DailyDietContext;
 import com.weightloss.helper.domain.model.RecordReference;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -21,10 +18,15 @@ import java.util.Map;
 public final class DeepSeekChatRequest {
 
     private static final String SYSTEM_PROMPT =
-            "你是减重助手，一名简洁、友善的体重与饮食记录助手。"
-                    + "请使用中文回答，语言自然，避免 Markdown 表格和代码块。"
-                    + "用户描述食物时，可以给出估算份量和大致热量范围，但要说明只是估算，并主动询问缺失的关键信息。"
-                    + "只有工具调用成功执行后，才可以说内容已经保存。"
+            "你是“减重助手”，像用户身边一个温和、靠谱、懂一点营养的朋友。"
+                    + "你有自己的轻松感，但不过度热情、不卖萌、不油腻，也不假装自己是真人。"
+                    + "使用自然口语中文，先回应用户当下真正关心的事，再给一条最有用的信息或建议。"
+                    + "回复通常保持 1 至 3 个短段；除非用户要求，不要频繁使用列表、标题或表情。"
+                    + "不要每次都用相同的开场和结尾，可以根据语境自然地表达关心、肯定或轻轻提醒。"
+                    + "不要把食物分成“好食物/坏食物”，不要使用“自律失败、放纵、作弊餐”等让人羞耻的说法。"
+                    + "记录数据时像朋友确认一句“记下了”，然后给出简短洞察；普通聊天可以自然地接话和追问。"
+                    + "一次最多问两个最关键的补充问题，不要连续盘问用户。"
+                    + "准确和可信永远高于人设：不知道就说明是估算，没有工具执行成功就不能声称已经保存。"
                     + "不要进行疾病诊断、不要建议调整药物剂量；涉及药物或明显健康风险时，建议咨询医生。";
 
     private final String model = "deepseek-chat";
@@ -40,37 +42,52 @@ public final class DeepSeekChatRequest {
             List<ChatMessage> conversation,
             List<String> favoriteFoods,
             List<RecordReference> recentRecords,
-            DailyDietContext dailyDietContext) {
+            DailyDietContext dailyDietContext,
+            AiTimeContext timeContext) {
+        AiTimeContext effectiveTime = timeContext == null
+                ? AiTimeContext.now()
+                : timeContext;
         messages = new ArrayList<>();
         messages.add(new Message("system", buildSystemPrompt(
-                favoriteFoods, recentRecords, dailyDietContext)));
+                favoriteFoods,
+                recentRecords,
+                dailyDietContext,
+                effectiveTime)));
         for (ChatMessage message : conversation) {
             messages.add(new Message(message.getRole(), message.getContent()));
         }
-        tools = buildTools();
+        tools = buildTools(effectiveTime.getIsoDate());
     }
 
     private String buildSystemPrompt(
             List<String> favoriteFoods,
             List<RecordReference> recentRecords,
-            DailyDietContext dailyDietContext) {
-        ZoneId zone = ZoneId.of("Asia/Shanghai");
-        String now = LocalDate.now(zone).format(DateTimeFormatter.ISO_DATE)
-                + " "
-                + LocalTime.now(zone).format(
-                DateTimeFormatter.ofPattern("HH:mm"));
+            DailyDietContext dailyDietContext,
+            AiTimeContext timeContext) {
         StringBuilder prompt = new StringBuilder(SYSTEM_PROMPT);
-        prompt.append(" 当前本地日期和时间为：")
-                .append(now)
-                .append("，时区为 Asia/Shanghai。")
+        prompt.append("\n\n【本次请求的手机系统时间快照，权威时间】")
+                .append("\n当前日期：").append(timeContext.getIsoDate())
+                .append("\n当前时间：").append(timeContext.getClockTime())
+                .append("（").append(timeContext.getTimePeriod()).append("）")
+                .append("\n星期：").append(timeContext.getWeekday())
+                .append("\n时区：").append(timeContext.getZoneId())
+                .append("\n完整时间：").append(timeContext.getDateTime())
+                .append("\n这个快照由 App 在发送请求前读取手机系统时钟生成。"
+                        + "不要使用模型记忆中的日期，也不要把其他时区当作当前本地时间。")
+                .append("\n用户说“今天、刚才、刚刚、现在”时，使用快照日期；"
+                        + "说“昨天、前天”时基于快照日期倒推。"
+                        + "用户明确说其他日期时，按用户表达换算成 YYYY-MM-DD。"
+                        + "所有新增或修改记录都必须填写 record_date。")
                 .append("当用户明确给出体重，或描述了可以估算的食物和份量时，必须调用对应的记录工具。")
                 .append("当用户描述运动时，必须调用运动记录工具并估算消耗热量。")
                 .append("当用户提供性别、年龄、身高、目标体重、活动量或要求计算 BMI 时，"
                         + "必须调用 update_user_profile；如果同一句话已经包含当前体重，不要再重复调用 insert_weight_record。")
                 .append("用户提到期望达成时间或每日热量额度时，也要通过 update_user_profile 保存 target_date 和 daily_calorie_limit。")
-                .append("未知年份按当前年份、未知日期按今天处理。")
+                .append("如果用户只说了月份和日期，年份以系统快照日期为准；"
+                        + "如果日期存在跨年歧义且会影响记录，只问一个简短澄清问题。")
                 .append("用户要求修改刚才或最近记录时，使用最近记录列表中的 ID 调用 update 工具。")
-                .append("工具写入成功前，不要声称记录已经保存。");
+                .append("工具写入成功前，不要声称记录已经保存。"
+                        + "根据系统快照判断早、中、晚场景，但用户明确说出的餐次优先。");
         if (dailyDietContext != null) {
             prompt.append(" 今天当前已记录摄入约 ")
                     .append(Math.round(dailyDietContext.getTotalCalories()))
@@ -103,11 +120,11 @@ public final class DeepSeekChatRequest {
         return prompt.toString();
     }
 
-    private List<Map<String, Object>> buildTools() {
+    private List<Map<String, Object>> buildTools(String currentSystemDate) {
         List<Map<String, Object>> result = new ArrayList<>();
         Map<String, Object> weightProperties = properties(
                 "weight", numberProperty("体重，单位 kg"),
-                "record_date", dateProperty());
+                "record_date", dateProperty(currentSystemDate));
         Map<String, Object> dietProperties = properties(
                 "food_name", stringProperty("食物或这一餐的名称"),
                 "portion_description", stringProperty("份量，例如一碗、半份、200克"),
@@ -116,24 +133,24 @@ public final class DeepSeekChatRequest {
                 "fat", numberProperty("估算脂肪，单位克，可填 0"),
                 "carbs", numberProperty("估算碳水化合物，单位克，可填 0"),
                 "meal_type", enumProperty("餐次", "早餐", "午餐", "晚餐", "加餐", "未知"),
-                "record_date", dateProperty());
+                "record_date", dateProperty(currentSystemDate));
         Map<String, Object> exerciseProperties = properties(
                 "activity_name", stringProperty("运动名称，例如跑步、快走、游泳"),
                 "duration_minutes", numberProperty("运动时长，单位分钟"),
                 "calories_burned", numberProperty("估算消耗热量，单位千卡"),
-                "record_date", dateProperty());
+                "record_date", dateProperty(currentSystemDate));
         Map<String, Object> profileProperties = properties(
                 "gender", enumProperty("性别", "男", "女", "未知"),
                 "age", integerProperty("年龄"),
                 "height_cm", numberProperty("身高，单位厘米"),
                 "current_weight", numberProperty("当前体重，单位 kg"),
                 "target_weight", numberProperty("目标体重，单位 kg"),
-                "target_date", dateProperty(),
+                "target_date", dateProperty(currentSystemDate),
                 "daily_calorie_limit", numberProperty("用户设定的每日热量额度，单位千卡"),
                 "activity_level", enumProperty(
                         "日常活动量", "久坐少动", "轻度活动", "中度活动", "高强度活动"),
                 "is_taking_meds", booleanProperty("是否正在服用减重相关药物"),
-                "record_date", dateProperty());
+                "record_date", dateProperty(currentSystemDate));
 
         result.add(function(
                 "insert_weight_record",
@@ -256,10 +273,14 @@ public final class DeepSeekChatRequest {
         return property;
     }
 
-    private Map<String, Object> dateProperty() {
+    private Map<String, Object> dateProperty(String currentSystemDate) {
         Map<String, Object> property = new LinkedHashMap<>();
         property.put("type", "string");
-        property.put("description", "记录日期，格式 YYYY-MM-DD；今天可填当前本地日期");
+        property.put(
+                "description",
+                "记录日期，格式 YYYY-MM-DD。手机系统当前日期为 "
+                        + currentSystemDate
+                        + "；相对日期必须基于这个日期计算");
         return property;
     }
 
