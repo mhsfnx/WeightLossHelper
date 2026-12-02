@@ -10,6 +10,8 @@ public final class ProfileUpdate {
     private final Double heightCm;
     private final Double currentWeight;
     private final Double targetWeight;
+    private final Long targetDate;
+    private final Double dailyCalorieLimit;
     private final String activityLevel;
     private final Boolean takingMeds;
     private final Long recordDate;
@@ -20,6 +22,8 @@ public final class ProfileUpdate {
             Double heightCm,
             Double currentWeight,
             Double targetWeight,
+            Long targetDate,
+            Double dailyCalorieLimit,
             String activityLevel,
             Boolean takingMeds,
             Long recordDate) {
@@ -28,6 +32,8 @@ public final class ProfileUpdate {
         this.heightCm = heightCm;
         this.currentWeight = currentWeight;
         this.targetWeight = targetWeight;
+        this.targetDate = targetDate;
+        this.dailyCalorieLimit = dailyCalorieLimit;
         this.activityLevel = activityLevel;
         this.takingMeds = takingMeds;
         this.recordDate = recordDate;
@@ -51,6 +57,14 @@ public final class ProfileUpdate {
 
     public Double getTargetWeight() {
         return targetWeight;
+    }
+
+    public Long getTargetDate() {
+        return targetDate;
+    }
+
+    public Double getDailyCalorieLimit() {
+        return dailyCalorieLimit;
     }
 
     public String getActivityLevel() {

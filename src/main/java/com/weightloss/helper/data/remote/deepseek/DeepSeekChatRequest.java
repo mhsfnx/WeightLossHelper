@@ -2,6 +2,7 @@ package com.weightloss.helper.data.remote.deepseek;
 
 import com.google.gson.annotations.SerializedName;
 import com.weightloss.helper.domain.model.ChatMessage;
+import com.weightloss.helper.domain.model.DailyDietContext;
 import com.weightloss.helper.domain.model.RecordReference;
 
 import java.time.LocalDate;
@@ -33,14 +34,16 @@ public final class DeepSeekChatRequest {
     private final boolean stream = false;
 
     @SerializedName("max_tokens")
-    private final int maxTokens = 800;
+    private final int maxTokens = 1200;
 
     public DeepSeekChatRequest(
             List<ChatMessage> conversation,
             List<String> favoriteFoods,
-            List<RecordReference> recentRecords) {
+            List<RecordReference> recentRecords,
+            DailyDietContext dailyDietContext) {
         messages = new ArrayList<>();
-        messages.add(new Message("system", buildSystemPrompt(favoriteFoods, recentRecords)));
+        messages.add(new Message("system", buildSystemPrompt(
+                favoriteFoods, recentRecords, dailyDietContext)));
         for (ChatMessage message : conversation) {
             messages.add(new Message(message.getRole(), message.getContent()));
         }
@@ -49,7 +52,8 @@ public final class DeepSeekChatRequest {
 
     private String buildSystemPrompt(
             List<String> favoriteFoods,
-            List<RecordReference> recentRecords) {
+            List<RecordReference> recentRecords,
+            DailyDietContext dailyDietContext) {
         ZoneId zone = ZoneId.of("Asia/Shanghai");
         String now = LocalDate.now(zone).format(DateTimeFormatter.ISO_DATE)
                 + " "
@@ -63,9 +67,26 @@ public final class DeepSeekChatRequest {
                 .append("当用户描述运动时，必须调用运动记录工具并估算消耗热量。")
                 .append("当用户提供性别、年龄、身高、目标体重、活动量或要求计算 BMI 时，"
                         + "必须调用 update_user_profile；如果同一句话已经包含当前体重，不要再重复调用 insert_weight_record。")
+                .append("用户提到期望达成时间或每日热量额度时，也要通过 update_user_profile 保存 target_date 和 daily_calorie_limit。")
                 .append("未知年份按当前年份、未知日期按今天处理。")
                 .append("用户要求修改刚才或最近记录时，使用最近记录列表中的 ID 调用 update 工具。")
                 .append("工具写入成功前，不要声称记录已经保存。");
+        if (dailyDietContext != null) {
+            prompt.append(" 今天当前已记录摄入约 ")
+                    .append(Math.round(dailyDietContext.getTotalCalories()))
+                    .append(" 千卡。");
+            if (!dailyDietContext.getFoodItems().isEmpty()) {
+                prompt.append("今日已记录食物：")
+                        .append(String.join("；", dailyDietContext.getFoodItems()))
+                        .append("。");
+            }
+        }
+        prompt.append(" 每次用户记录或修改饮食时，回答必须包含："
+                + "1. 按食物组成拆分热量，例如米饭约多少克、贡献多少千卡，鸡肉约多少克、贡献多少千卡；"
+                + "2. 说明份量和热量均为估算；"
+                + "3. 末尾单独写出加上本次记录后的今天总摄入；"
+                + "4. 再给出一段简短的下一餐饮食建议，例如增加蛋白质、减少盐分或少吃油腻食物。"
+                + "不要在工具调用前声称已写入；工具调用完成后用普通文本给出上述内容。");
         if (recentRecords != null && !recentRecords.isEmpty()) {
             prompt.append(" 最近本地记录如下，用户要求修改时只能使用这些数据库 ID 调用 update 工具：");
             for (RecordReference record : recentRecords) {
@@ -107,6 +128,8 @@ public final class DeepSeekChatRequest {
                 "height_cm", numberProperty("身高，单位厘米"),
                 "current_weight", numberProperty("当前体重，单位 kg"),
                 "target_weight", numberProperty("目标体重，单位 kg"),
+                "target_date", dateProperty(),
+                "daily_calorie_limit", numberProperty("用户设定的每日热量额度，单位千卡"),
                 "activity_level", enumProperty(
                         "日常活动量", "久坐少动", "轻度活动", "中度活动", "高强度活动"),
                 "is_taking_meds", booleanProperty("是否正在服用减重相关药物"),

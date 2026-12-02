@@ -6,7 +6,9 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import com.weightloss.helper.R;
 
@@ -28,13 +30,22 @@ public final class WeightLineChartView extends View {
     private final Paint bmiPointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pointCenterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint emptyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tooltipBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tooltipTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
+    private final android.graphics.RectF tooltipRect = new android.graphics.RectF();
     private List<Float> weightValues = Collections.emptyList();
     private List<Float> bmiValues = Collections.emptyList();
     private List<String> labels = Collections.emptyList();
+    private int selectedIndex = -1;
+    private float touchDownX;
+    private float touchDownY;
+    private boolean touchMoved;
+    private final int touchSlop;
 
     public WeightLineChartView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         initPaints();
     }
 
@@ -69,6 +80,12 @@ public final class WeightLineChartView extends View {
         emptyPaint.setTextSize(dp(13));
         emptyPaint.setTextAlign(Paint.Align.CENTER);
         emptyPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+
+        tooltipBackgroundPaint.setColor(0xE620231F);
+        tooltipBackgroundPaint.setStyle(Paint.Style.FILL);
+        tooltipTextPaint.setColor(getContext().getColor(R.color.on_accent));
+        tooltipTextPaint.setTextSize(dp(11));
+        tooltipTextPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     }
 
     public void setData(
@@ -78,6 +95,7 @@ public final class WeightLineChartView extends View {
         this.weightValues = new ArrayList<>(weightValues);
         this.bmiValues = new ArrayList<>(bmiValues);
         this.labels = new ArrayList<>(labels);
+        selectedIndex = -1;
         invalidate();
     }
 
@@ -139,10 +157,119 @@ public final class WeightLineChartView extends View {
         axisTextPaint.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < Math.min(labels.size(), count); i++) {
             String label = labels.get(i);
-            if (label != null && !label.isEmpty()) {
+            if (label != null && !label.isEmpty() && shouldShowAxisLabel(i, count)) {
                 canvas.drawText(label, xs[i], getHeight() - dp(7), axisTextPaint);
             }
         }
+        drawTooltip(canvas, left, right, xs);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDownX = event.getX();
+                touchDownY = event.getY();
+                touchMoved = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.abs(event.getX() - touchDownX) > touchSlop
+                        || Math.abs(event.getY() - touchDownY) > touchSlop) {
+                    touchMoved = true;
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (!touchMoved) {
+                    selectIndexAt(event.getX());
+                    performClick();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                return true;
+            default:
+                return super.onTouchEvent(event);
+        }
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        return true;
+    }
+
+    private void selectIndexAt(float touchX) {
+        float left = dp(38);
+        float right = getWidth() - dp(42);
+        int count = Math.max(weightValues.size(), bmiValues.size());
+        if (count == 0 || touchX < left || touchX > right) {
+            selectedIndex = -1;
+            invalidate();
+            return;
+        }
+        float indexWidth = (right - left) / Math.max(1, count - 1);
+        int index = Math.round((touchX - left) / indexWidth);
+        index = Math.max(0, Math.min(count - 1, index));
+        Float weight = index < weightValues.size() ? weightValues.get(index) : null;
+        Float bmi = index < bmiValues.size() ? bmiValues.get(index) : null;
+        selectedIndex = weight != null || bmi != null ? index : -1;
+        invalidate();
+    }
+
+    private void drawTooltip(Canvas canvas, float left, float right, float[] xs) {
+        if (selectedIndex < 0 || selectedIndex >= xs.length) {
+            return;
+        }
+        Float weight = selectedIndex < weightValues.size()
+                ? weightValues.get(selectedIndex)
+                : null;
+        Float bmi = selectedIndex < bmiValues.size()
+                ? bmiValues.get(selectedIndex)
+                : null;
+        if (weight == null && bmi == null) {
+            return;
+        }
+        String label = selectedIndex < labels.size() ? labels.get(selectedIndex) : "";
+        String text;
+        if (weight != null && bmi != null) {
+            text = getResources().getString(
+                    R.string.chart_tooltip_weight_bmi, label, weight, bmi);
+        } else if (weight != null) {
+            text = getResources().getString(
+                    R.string.chart_tooltip_weight, label, weight);
+        } else {
+            text = getResources().getString(
+                    R.string.chart_tooltip_bmi, label, bmi);
+        }
+        drawTooltipText(canvas, text, xs[selectedIndex], left, right);
+    }
+
+    private void drawTooltipText(
+            Canvas canvas,
+            String text,
+            float centerX,
+            float left,
+            float right) {
+        String[] lines = text.split("\n");
+        float lineHeight = dp(16);
+        float width = 0;
+        for (String line : lines) {
+            width = Math.max(width, tooltipTextPaint.measureText(line));
+        }
+        float boxWidth = width + dp(18);
+        float boxHeight = lineHeight * lines.length + dp(12);
+        float boxLeft = Math.max(left, Math.min(right - boxWidth, centerX - boxWidth / 2f));
+        float boxTop = dp(6);
+        tooltipRect.set(boxLeft, boxTop, boxLeft + boxWidth, boxTop + boxHeight);
+        canvas.drawRoundRect(tooltipRect, dp(8), dp(8), tooltipBackgroundPaint);
+        float textY = boxTop + dp(8) + tooltipTextPaint.getTextSize();
+        for (String line : lines) {
+            canvas.drawText(line, boxLeft + dp(9), textY, tooltipTextPaint);
+            textY += lineHeight;
+        }
+    }
+
+    private boolean shouldShowAxisLabel(int index, int count) {
+        return count <= 7 || index == 0 || index == count - 1 || index % 5 == 0;
     }
 
     private void drawSeries(

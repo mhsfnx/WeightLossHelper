@@ -6,7 +6,9 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import com.weightloss.helper.R;
 
@@ -23,12 +25,21 @@ public final class ExerciseBarChartView extends View {
     private final Paint axisTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint emptyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tooltipBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tooltipTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF barRect = new RectF();
+    private final RectF tooltipRect = new RectF();
     private List<Double> values = Collections.emptyList();
     private List<String> labels = Collections.emptyList();
+    private int selectedIndex = -1;
+    private float touchDownX;
+    private float touchDownY;
+    private boolean touchMoved;
+    private final int touchSlop;
 
     public ExerciseBarChartView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         initPaints();
     }
 
@@ -47,11 +58,18 @@ public final class ExerciseBarChartView extends View {
         emptyPaint.setTextSize(dp(13));
         emptyPaint.setTextAlign(Paint.Align.CENTER);
         emptyPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+
+        tooltipBackgroundPaint.setColor(0xE620231F);
+        tooltipBackgroundPaint.setStyle(Paint.Style.FILL);
+        tooltipTextPaint.setColor(getContext().getColor(R.color.on_accent));
+        tooltipTextPaint.setTextSize(dp(11));
+        tooltipTextPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     }
 
     public void setData(List<Double> values, List<String> labels) {
         this.values = new ArrayList<>(values);
         this.labels = new ArrayList<>(labels);
+        selectedIndex = -1;
         invalidate();
     }
 
@@ -110,11 +128,110 @@ public final class ExerciseBarChartView extends View {
         axisTextPaint.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < Math.min(labels.size(), count); i++) {
             String label = labels.get(i);
-            if (label != null && !label.isEmpty()) {
+            if (label != null && !label.isEmpty() && shouldShowAxisLabel(i, count)) {
                 float x = left + slotWidth * i + slotWidth / 2f;
                 canvas.drawText(label, x, getHeight() - dp(7), axisTextPaint);
             }
         }
+        drawTooltip(canvas, left, right, slotWidth);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchDownX = event.getX();
+                touchDownY = event.getY();
+                touchMoved = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.abs(event.getX() - touchDownX) > touchSlop
+                        || Math.abs(event.getY() - touchDownY) > touchSlop) {
+                    touchMoved = true;
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (!touchMoved) {
+                    selectIndexAt(event.getX());
+                    performClick();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                return true;
+            default:
+                return super.onTouchEvent(event);
+        }
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        return true;
+    }
+
+    private void selectIndexAt(float touchX) {
+        float left = dp(38);
+        float right = getWidth() - dp(18);
+        int count = values.size();
+        if (count == 0 || touchX < left || touchX > right) {
+            selectedIndex = -1;
+            invalidate();
+            return;
+        }
+        float slotWidth = (right - left) / count;
+        int index = (int) ((touchX - left) / slotWidth);
+        index = Math.max(0, Math.min(count - 1, index));
+        Double value = values.get(index);
+        selectedIndex = value != null && value > 0 ? index : -1;
+        invalidate();
+    }
+
+    private void drawTooltip(
+            Canvas canvas,
+            float left,
+            float right,
+            float slotWidth) {
+        if (selectedIndex < 0 || selectedIndex >= values.size()) {
+            return;
+        }
+        Double value = values.get(selectedIndex);
+        if (value == null || value <= 0) {
+            return;
+        }
+        String label = selectedIndex < labels.size() ? labels.get(selectedIndex) : "";
+        String text = getResources().getString(
+                R.string.chart_tooltip_exercise, label, value);
+        drawTooltipText(canvas, text,
+                left + slotWidth * selectedIndex + slotWidth / 2f, left, right);
+    }
+
+    private void drawTooltipText(
+            Canvas canvas,
+            String text,
+            float centerX,
+            float left,
+            float right) {
+        String[] lines = text.split("\n");
+        float lineHeight = dp(16);
+        float width = 0;
+        for (String line : lines) {
+            width = Math.max(width, tooltipTextPaint.measureText(line));
+        }
+        float boxWidth = width + dp(18);
+        float boxHeight = lineHeight * lines.length + dp(12);
+        float boxLeft = Math.max(left, Math.min(right - boxWidth, centerX - boxWidth / 2f));
+        float boxTop = dp(6);
+        tooltipRect.set(boxLeft, boxTop, boxLeft + boxWidth, boxTop + boxHeight);
+        canvas.drawRoundRect(tooltipRect, dp(8), dp(8), tooltipBackgroundPaint);
+        float textY = boxTop + dp(8) + tooltipTextPaint.getTextSize();
+        for (String line : lines) {
+            canvas.drawText(line, boxLeft + dp(9), textY, tooltipTextPaint);
+            textY += lineHeight;
+        }
+    }
+
+    private boolean shouldShowAxisLabel(int index, int count) {
+        return count <= 7 || index == 0 || index == count - 1 || index % 5 == 0;
     }
 
     private float dp(float value) {

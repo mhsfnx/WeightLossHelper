@@ -6,6 +6,7 @@ import com.weightloss.helper.data.remote.deepseek.DeepSeekChatResult;
 import com.weightloss.helper.data.remote.deepseek.DeepSeekChatResponse;
 import com.weightloss.helper.data.remote.deepseek.DeepSeekClient;
 import com.weightloss.helper.domain.model.ChatMessage;
+import com.weightloss.helper.domain.model.DailyDietContext;
 import com.weightloss.helper.domain.model.RecordReference;
 
 import java.io.IOException;
@@ -35,13 +36,15 @@ public final class DeepSeekChatRepository {
             List<ChatMessage> conversation,
             List<String> favoriteFoods,
             List<RecordReference> recentRecords,
+            DailyDietContext dailyDietContext,
             ResultCallback callback) {
         cancel();
 
         int start = Math.max(0, conversation.size() - MAX_CONTEXT_MESSAGES);
         List<ChatMessage> context = new ArrayList<>(conversation.subList(start, conversation.size()));
         DeepSeekChatRequest request =
-                new DeepSeekChatRequest(context, favoriteFoods, recentRecords);
+                new DeepSeekChatRequest(
+                        context, favoriteFoods, recentRecords, dailyDietContext);
 
         Call<DeepSeekChatResponse> call =
                 api.createChatCompletion("Bearer " + apiKey, request);

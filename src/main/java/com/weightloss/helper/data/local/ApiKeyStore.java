@@ -13,6 +13,7 @@ public final class ApiKeyStore {
     private static final String PREFS_NAME = "api_keys";
     private static final String KEY_DEEPSEEK = "deepseek";
     private static final String KEY_QWEN = "qwen";
+    private static final String PROVIDER_KEY_PREFIX = "provider_";
 
     private final SharedPreferences preferences;
 
@@ -33,5 +34,31 @@ public final class ApiKeyStore {
                 .putString(KEY_DEEPSEEK, deepSeekKey)
                 .putString(KEY_QWEN, qwenKey)
                 .apply();
+    }
+
+    public String getKeyForProvider(String providerId) {
+        if ("deepseek".equals(providerId)) {
+            return getDeepSeekKey();
+        }
+        if ("qwen-vl".equals(providerId)) {
+            return getQwenKey();
+        }
+        return preferences.getString(PROVIDER_KEY_PREFIX + providerId, "");
+    }
+
+    public void saveKeyForProvider(String providerId, String apiKey) {
+        if ("deepseek".equals(providerId)) {
+            preferences.edit().putString(KEY_DEEPSEEK, apiKey).apply();
+        } else if ("qwen-vl".equals(providerId)) {
+            preferences.edit().putString(KEY_QWEN, apiKey).apply();
+        } else {
+            preferences.edit()
+                    .putString(PROVIDER_KEY_PREFIX + providerId, apiKey)
+                    .apply();
+        }
+    }
+
+    public void clearAll() {
+        preferences.edit().clear().apply();
     }
 }

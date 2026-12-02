@@ -1,7 +1,7 @@
 package com.weightloss.helper.domain.model;
 
 /**
- * Validated record extracted from a DeepSeek function call.
+ * Validated record extracted from a model function call.
  */
 public final class RecordDraft {
 

@@ -12,11 +12,15 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.weightloss.helper.R;
-import com.weightloss.helper.data.local.entity.DietRecordEntity;
-import com.weightloss.helper.data.local.entity.ExerciseRecordEntity;
-import com.weightloss.helper.data.local.entity.UserProfileEntity;
-import com.weightloss.helper.data.local.entity.WeightRecordEntity;
-import com.weightloss.helper.data.repository.LocalDataRepository;
+import com.weightloss.helper.domain.model.DietEntry;
+import com.weightloss.helper.domain.model.ExerciseEntry;
+import com.weightloss.helper.domain.model.UserProfile;
+import com.weightloss.helper.domain.model.WeightEntry;
+import com.weightloss.helper.domain.repository.DietRepository;
+import com.weightloss.helper.domain.repository.ExerciseRepository;
+import com.weightloss.helper.domain.repository.NutritionRepository;
+import com.weightloss.helper.domain.repository.ProfileRepository;
+import com.weightloss.helper.domain.repository.WeightRepository;
 import com.weightloss.helper.ui.chart.CalorieBarChartView;
 import com.weightloss.helper.ui.chart.ExerciseBarChartView;
 import com.weightloss.helper.ui.chart.WeightLineChartView;
@@ -25,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,10 +49,17 @@ public final class RecordScreenController {
             DateTimeFormatter.ofPattern("M/d", Locale.CHINA);
 
     private final Activity activity;
-    private final LocalDataRepository repository;
+    private final ProfileRepository profileRepository;
+    private final WeightRepository weightRepository;
+    private final DietRepository dietRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final NutritionChartController nutritionChartController;
     private final TextView currentWeight;
     private final TextView currentBmi;
     private final TextView currentBmr;
+    private final TextView targetWeightValue;
+    private final TextView targetDateValue;
+    private final TextView dailyCalorieValue;
     private final TextView profileSummary;
     private final WeightLineChartView weightChart;
     private final CalorieBarChartView calorieChart;
@@ -59,8 +71,8 @@ public final class RecordScreenController {
     private final TextView exerciseWeek;
     private final TextView exerciseMonth;
 
-    private UserProfileEntity profile;
-    private WeightRecordEntity latestWeight;
+    private UserProfile profile;
+    private WeightEntry latestWeight;
     private boolean weightShowMonth;
     private boolean calorieShowMonth;
     private boolean exerciseShowMonth;
@@ -71,13 +83,27 @@ public final class RecordScreenController {
 
     public RecordScreenController(
             Activity activity,
-            LocalDataRepository repository,
+            ProfileRepository profileRepository,
+            WeightRepository weightRepository,
+            DietRepository dietRepository,
+            ExerciseRepository exerciseRepository,
+            NutritionRepository nutritionRepository,
             View root) {
         this.activity = activity;
-        this.repository = repository;
+        this.profileRepository = profileRepository;
+        this.weightRepository = weightRepository;
+        this.dietRepository = dietRepository;
+        this.exerciseRepository = exerciseRepository;
+        nutritionChartController = new NutritionChartController(
+                activity,
+                nutritionRepository,
+                root);
         currentWeight = root.findViewById(R.id.current_weight);
         currentBmi = root.findViewById(R.id.current_bmi);
         currentBmr = root.findViewById(R.id.current_bmr);
+        targetWeightValue = root.findViewById(R.id.target_weight_value);
+        targetDateValue = root.findViewById(R.id.target_date_value);
+        dailyCalorieValue = root.findViewById(R.id.daily_calorie_value);
         profileSummary = root.findViewById(R.id.profile_summary);
         weightChart = root.findViewById(R.id.weight_chart);
         calorieChart = root.findViewById(R.id.calorie_chart);
@@ -96,8 +122,8 @@ public final class RecordScreenController {
     public void refresh() {
         int currentSummaryToken = ++summaryToken;
         loadProfile(currentSummaryToken);
-        loadCalorieSeries(++calorieToken);
         loadExerciseSeries(++exerciseToken);
+        nutritionChartController.refresh();
     }
 
     private void setupRangeControls() {
@@ -153,7 +179,7 @@ public final class RecordScreenController {
     }
 
     private void loadProfile(int token) {
-        repository.loadProfile((loaded, error) -> {
+        profileRepository.loadProfile((loaded, error) -> {
             if (token != summaryToken) {
                 return;
             }
@@ -161,11 +187,12 @@ public final class RecordScreenController {
             renderProfile();
             loadLatestWeight(token);
             loadWeightSeries(++weightToken);
+            loadCalorieSeries(++calorieToken);
         });
     }
 
     private void loadLatestWeight(int token) {
-        repository.loadLatestWeight((loaded, error) -> {
+        weightRepository.loadLatestWeight((loaded, error) -> {
             if (token != summaryToken) {
                 return;
             }
@@ -175,7 +202,7 @@ public final class RecordScreenController {
     }
 
     private void renderProfile() {
-        double weight = latestWeight == null ? -1 : latestWeight.weight;
+        double weight = latestWeight == null ? -1 : latestWeight.getWeight();
         if (weight > 0) {
             currentWeight.setText(activity.getString(
                     R.string.record_weight_value, weight));
@@ -183,61 +210,96 @@ public final class RecordScreenController {
             currentWeight.setText(R.string.record_weight_unit);
         }
 
-        if (profile == null || profile.gender == null || profile.gender.isEmpty()) {
+        if (profile == null
+                || profile.getGender() == null
+                || profile.getGender().isEmpty()) {
             currentBmi.setText(R.string.record_bmi_value);
             currentBmr.setText(R.string.record_bmr_value);
             profileSummary.setText(R.string.record_profile_empty);
+            renderGoal();
             return;
         }
 
-        if (weight > 0 && profile.heightCm > 0) {
-            double heightMeters = profile.heightCm / 100d;
+        if (weight > 0 && profile.getHeightCm() > 0) {
+            double heightMeters = profile.getHeightCm() / 100d;
             double bmi = weight / (heightMeters * heightMeters);
             currentBmi.setText(activity.getString(
                     R.string.record_bmi_value_format, bmi));
         } else {
             currentBmi.setText(R.string.record_bmi_value);
         }
-        if (profile.bmr > 0) {
+        if (profile.getBmr() > 0) {
             currentBmr.setText(activity.getString(
-                    R.string.record_bmr_format, profile.bmr));
+                    R.string.record_bmr_format, profile.getBmr()));
         } else {
             currentBmr.setText(R.string.record_bmr_value);
         }
         profileSummary.setText(activity.getString(
                 R.string.record_profile_format,
-                profile.gender,
-                profile.heightCm,
-                profile.age));
+                profile.getGender(),
+                profile.getHeightCm(),
+                profile.getAge()));
+        renderGoal();
+    }
+
+    private void renderGoal() {
+        if (profile == null) {
+            targetWeightValue.setText(R.string.record_goal_empty);
+            targetDateValue.setText(R.string.record_goal_date_empty);
+            dailyCalorieValue.setText(R.string.record_goal_empty);
+            return;
+        }
+        if (profile.getTargetWeight() > 0) {
+            targetWeightValue.setText(activity.getString(
+                    R.string.record_goal_weight_value, profile.getTargetWeight()));
+        } else {
+            targetWeightValue.setText(R.string.record_goal_empty);
+        }
+        if (profile.getTargetDate() > 0) {
+            targetDateValue.setText(Instant.ofEpochMilli(profile.getTargetDate())
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+                    .format(DateTimeFormatter.ISO_DATE));
+        } else {
+            targetDateValue.setText(R.string.record_goal_date_empty);
+        }
+        if (profile.getDailyCalorieLimit() > 0) {
+            dailyCalorieValue.setText(activity.getString(
+                    R.string.record_goal_calories_value, profile.getDailyCalorieLimit()));
+        } else {
+            dailyCalorieValue.setText(R.string.record_goal_empty);
+        }
     }
 
     private void loadWeightSeries(int token) {
         DateRange range = dateRange(weightShowMonth ? RANGE_DAYS_MONTH : RANGE_DAYS_WEEK);
-        repository.loadWeightRecords(range.startMillis, range.endMillis, (records, error) -> {
+        weightRepository.loadWeights(range.startMillis, range.endMillis, (records, error) -> {
             if (token != weightToken) {
                 return;
             }
             List<Float> values = emptyValues(range.days);
             List<Float> bmiValues = emptyValues(range.days);
-            List<String> labels = buildLabels(range, weightShowMonth);
+            List<String> labels = buildLabels(range);
             if (error == null && records != null) {
-                Map<LocalDate, WeightRecordEntity> latestByDay = new HashMap<>();
-                for (WeightRecordEntity record : records) {
-                    LocalDate date = toLocalDate(record.recordDate);
-                    WeightRecordEntity existing = latestByDay.get(date);
-                    if (existing == null || record.recordDate >= existing.recordDate) {
+                Map<LocalDate, WeightEntry> latestByDay = new HashMap<>();
+                for (WeightEntry record : records) {
+                    LocalDate date = toLocalDate(record.getRecordDate());
+                    WeightEntry existing = latestByDay.get(date);
+                    if (existing == null
+                            || record.getRecordDate() >= existing.getRecordDate()) {
                         latestByDay.put(date, record);
                     }
                 }
                 for (int i = 0; i < range.days; i++) {
                     LocalDate date = range.startDate.plusDays(i);
-                    WeightRecordEntity record = latestByDay.get(date);
+                    WeightEntry record = latestByDay.get(date);
                     if (record != null) {
-                        values.set(i, (float) record.weight);
-                        if (profile != null && profile.heightCm > 0) {
-                            double heightMeters = profile.heightCm / 100d;
+                        values.set(i, (float) record.getWeight());
+                        if (profile != null && profile.getHeightCm() > 0) {
+                            double heightMeters = profile.getHeightCm() / 100d;
                             bmiValues.set(i,
-                                    (float) (record.weight / (heightMeters * heightMeters)));
+                                    (float) (record.getWeight()
+                                            / (heightMeters * heightMeters)));
                         }
                     }
                 }
@@ -248,43 +310,46 @@ public final class RecordScreenController {
 
     private void loadCalorieSeries(int token) {
         DateRange range = dateRange(calorieShowMonth ? RANGE_DAYS_MONTH : RANGE_DAYS_WEEK);
-        repository.loadDietRecords(range.startMillis, range.endMillis, (records, error) -> {
+        dietRepository.loadDiets(range.startMillis, range.endMillis, (records, error) -> {
             if (token != calorieToken) {
                 return;
             }
             List<Double> values = emptyDoubleValues(range.days);
-            List<String> labels = buildLabels(range, calorieShowMonth);
+            List<String> labels = buildLabels(range);
             if (error == null && records != null) {
                 Map<LocalDate, Double> totals = new HashMap<>();
-                for (DietRecordEntity record : records) {
-                    LocalDate date = toLocalDate(record.recordDate);
+                for (DietEntry record : records) {
+                    LocalDate date = toLocalDate(record.getRecordDate());
                     Double current = totals.get(date);
-                    totals.put(date, (current == null ? 0 : current) + record.calories);
+                    totals.put(date, (current == null ? 0 : current) + record.getCalories());
                 }
                 for (int i = 0; i < range.days; i++) {
                     Double total = totals.get(range.startDate.plusDays(i));
                     values.set(i, total == null ? 0d : total);
                 }
             }
-            calorieChart.setData(values, labels, DEFAULT_CALORIE_TARGET);
+            double target = profile != null && profile.getDailyCalorieLimit() > 0
+                    ? profile.getDailyCalorieLimit()
+                    : DEFAULT_CALORIE_TARGET;
+            calorieChart.setData(values, labels, target);
         });
     }
 
     private void loadExerciseSeries(int token) {
         DateRange range = dateRange(exerciseShowMonth ? RANGE_DAYS_MONTH : RANGE_DAYS_WEEK);
-        repository.loadExerciseRecords(range.startMillis, range.endMillis, (records, error) -> {
+        exerciseRepository.loadExercises(range.startMillis, range.endMillis, (records, error) -> {
             if (token != exerciseToken) {
                 return;
             }
             List<Double> values = emptyDoubleValues(range.days);
-            List<String> labels = buildLabels(range, exerciseShowMonth);
+            List<String> labels = buildLabels(range);
             if (error == null && records != null) {
                 Map<LocalDate, Double> totals = new HashMap<>();
-                for (ExerciseRecordEntity record : records) {
-                    LocalDate date = toLocalDate(record.recordDate);
+                for (ExerciseEntry record : records) {
+                    LocalDate date = toLocalDate(record.getRecordDate());
                     Double current = totals.get(date);
                     totals.put(date,
-                            (current == null ? 0 : current) + record.caloriesBurned);
+                            (current == null ? 0 : current) + record.getCaloriesBurned());
                 }
                 for (int i = 0; i < range.days; i++) {
                     Double total = totals.get(range.startDate.plusDays(i));
@@ -304,6 +369,8 @@ public final class RecordScreenController {
         EditText heightInput = content.findViewById(R.id.input_height);
         EditText currentWeightInput = content.findViewById(R.id.input_current_weight);
         EditText targetWeightInput = content.findViewById(R.id.input_target_weight);
+        EditText targetDateInput = content.findViewById(R.id.input_target_date);
+        EditText dailyCalorieInput = content.findViewById(R.id.input_daily_calorie);
         CheckBox takingMedsInput = content.findViewById(R.id.input_taking_meds);
 
         ArrayAdapter<CharSequence> genderAdapter = ArrayAdapter.createFromResource(
@@ -321,17 +388,26 @@ public final class RecordScreenController {
         activitySpinner.setAdapter(activityAdapter);
 
         if (profile != null) {
-            genderSpinner.setSelection(findSelection(genderAdapter, profile.gender));
-            activitySpinner.setSelection(findSelection(activityAdapter, profile.activityLevel));
-            ageInput.setText(profile.age > 0 ? String.valueOf(profile.age) : "");
-            heightInput.setText(profile.heightCm > 0 ? plain(profile.heightCm) : "");
+            genderSpinner.setSelection(findSelection(genderAdapter, profile.getGender()));
+            activitySpinner.setSelection(findSelection(activityAdapter, profile.getActivityLevel()));
+            ageInput.setText(profile.getAge() > 0 ? String.valueOf(profile.getAge()) : "");
+            heightInput.setText(profile.getHeightCm() > 0 ? plain(profile.getHeightCm()) : "");
             targetWeightInput.setText(
-                    profile.targetWeight > 0 ? plain(profile.targetWeight) : "");
-            takingMedsInput.setChecked(profile.isTakingMeds);
+                    profile.getTargetWeight() > 0 ? plain(profile.getTargetWeight()) : "");
+            targetDateInput.setText(profile.getTargetDate() > 0
+                    ? Instant.ofEpochMilli(profile.getTargetDate())
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+                    .format(DateTimeFormatter.ISO_DATE)
+                    : "");
+            dailyCalorieInput.setText(profile.getDailyCalorieLimit() > 0
+                    ? String.format(Locale.CHINA, "%.0f", profile.getDailyCalorieLimit())
+                    : "");
+            takingMedsInput.setChecked(profile.isTakingMeds());
         }
         double initialWeight = latestWeight != null
-                ? latestWeight.weight
-                : (profile != null ? profile.startWeight : 0);
+                ? latestWeight.getWeight()
+                : (profile != null ? profile.getStartWeight() : 0);
         currentWeightInput.setText(initialWeight > 0 ? plain(initialWeight) : "");
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
@@ -346,6 +422,8 @@ public final class RecordScreenController {
                     double height;
                     double weight;
                     double targetWeight;
+                    long targetDate;
+                    double dailyCalorieLimit;
                     try {
                         age = Integer.parseInt(ageInput.getText().toString().trim());
                         height = Double.parseDouble(heightInput.getText().toString().trim());
@@ -353,16 +431,40 @@ public final class RecordScreenController {
                                 currentWeightInput.getText().toString().trim());
                         targetWeight = Double.parseDouble(
                                 targetWeightInput.getText().toString().trim());
+                        String targetDateText = targetDateInput.getText().toString().trim();
+                        if (targetDateText.isEmpty()) {
+                            targetDate = 0;
+                        } else {
+                            LocalDate date = LocalDate.parse(targetDateText);
+                            if (date.isBefore(LocalDate.now())) {
+                                throw new IllegalStateException();
+                            }
+                            targetDate = date.atStartOfDay(ZoneId.systemDefault())
+                                    .toInstant()
+                                    .toEpochMilli();
+                        }
+                        String calorieText = dailyCalorieInput.getText().toString().trim();
+                        dailyCalorieLimit = calorieText.isEmpty()
+                                ? 0
+                                : Double.parseDouble(calorieText);
                     } catch (NumberFormatException error) {
                         toast(R.string.profile_invalid_number);
+                        return;
+                    } catch (DateTimeParseException | IllegalStateException error) {
+                        toast(R.string.profile_invalid_target);
                         return;
                     }
 
                     if (age < 10 || age > 120
                             || height < 80 || height > 250
                             || weight < 20 || weight > 400
-                            || targetWeight < 20 || targetWeight > 400) {
-                        toast(R.string.profile_out_of_range);
+                            || targetWeight < 20 || targetWeight > 400
+                            || (dailyCalorieLimit != 0
+                            && (dailyCalorieLimit < 800 || dailyCalorieLimit > 8000))) {
+                        toast(dailyCalorieLimit < 800 && dailyCalorieLimit != 0
+                                || dailyCalorieLimit > 8000
+                                ? R.string.profile_invalid_target
+                                : R.string.profile_out_of_range);
                         return;
                     }
 
@@ -370,33 +472,33 @@ public final class RecordScreenController {
                     int activityIndex = activitySpinner.getSelectedItemPosition();
                     String activityLevel = String.valueOf(
                             activitySpinner.getSelectedItem());
-                    UserProfileEntity updated = new UserProfileEntity();
-                    updated.id = UserProfileEntity.SINGLE_PROFILE_ID;
-                    updated.gender = gender;
-                    updated.age = age;
-                    updated.heightCm = height;
-                    updated.startWeight =
-                            profile != null && profile.startWeight > 0
-                                    ? profile.startWeight
-                                    : weight;
-                    updated.targetWeight = targetWeight;
-                    updated.activityLevel = activityLevel;
-                    updated.isTakingMeds = takingMedsInput.isChecked();
-                    updated.bmr = calculateBmr(gender, weight, height, age);
-                    updated.tdee = updated.bmr
+                    long now = System.currentTimeMillis();
+                    double bmr = calculateBmr(gender, weight, height, age);
+                    double tdee = bmr
                             * ACTIVITY_FACTORS[Math.max(0, Math.min(
                             ACTIVITY_FACTORS.length - 1, activityIndex))];
-                    updated.updatedAt = System.currentTimeMillis();
-
-                    long now = System.currentTimeMillis();
-                    WeightRecordEntity weightRecord = new WeightRecordEntity();
-                    weightRecord.weight = weight;
-                    weightRecord.recordDate = now;
-                    weightRecord.createdAt = now;
+                    UserProfile updated = new UserProfile(
+                            UserProfile.SINGLE_PROFILE_ID,
+                            gender,
+                            age,
+                            height,
+                            profile != null && profile.getStartWeight() > 0
+                                    ? profile.getStartWeight()
+                                    : weight,
+                            targetWeight,
+                            targetDate,
+                            dailyCalorieLimit,
+                            activityLevel,
+                            takingMedsInput.isChecked(),
+                            bmr,
+                            tdee,
+                            now);
+                    WeightEntry weightRecord = new WeightEntry(0L, weight, now, now);
 
                     View saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
                     saveButton.setEnabled(false);
-                    repository.saveProfileAndWeight(updated, weightRecord, (result, error) -> {
+                    profileRepository.saveProfileAndWeight(
+                            updated, weightRecord, (result, error) -> {
                         if (activity.isFinishing() || activity.isDestroyed()) {
                             return;
                         }
@@ -447,11 +549,10 @@ public final class RecordScreenController {
                 .toLocalDate();
     }
 
-    private List<String> buildLabels(DateRange range, boolean month) {
+    private List<String> buildLabels(DateRange range) {
         List<String> labels = new ArrayList<>(range.days);
         for (int i = 0; i < range.days; i++) {
-            boolean show = !month || i == 0 || i == range.days - 1 || i % 5 == 0;
-            labels.add(show ? range.startDate.plusDays(i).format(DAY_LABEL_FORMAT) : "");
+            labels.add(range.startDate.plusDays(i).format(DAY_LABEL_FORMAT));
         }
         return labels;
     }

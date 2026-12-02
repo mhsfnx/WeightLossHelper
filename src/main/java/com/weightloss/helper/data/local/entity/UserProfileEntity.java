@@ -28,6 +28,12 @@ public final class UserProfileEntity {
     @ColumnInfo(name = "target_weight")
     public double targetWeight;
 
+    @ColumnInfo(name = "target_date")
+    public long targetDate;
+
+    @ColumnInfo(name = "daily_calorie_limit")
+    public double dailyCalorieLimit;
+
     @ColumnInfo(name = "activity_level")
     public String activityLevel = "";
 

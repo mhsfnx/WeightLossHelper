@@ -3,8 +3,7 @@ package com.weightloss.helper.domain.usecase;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.weightloss.helper.data.remote.deepseek.DeepSeekFunctionCall;
-import com.weightloss.helper.data.remote.deepseek.DeepSeekToolCall;
+import com.weightloss.helper.domain.ai.AiToolInvocation;
 import com.weightloss.helper.domain.model.RecordDraft;
 import com.weightloss.helper.domain.model.RecordUpdate;
 import com.weightloss.helper.domain.model.ProfileUpdate;
@@ -16,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Converts validated DeepSeek tool calls into local database drafts.
+ * Converts validated provider-neutral tool calls into local database drafts.
  */
 public final class AiToolCallInterpreter {
 
@@ -28,39 +27,37 @@ public final class AiToolCallInterpreter {
     public static final String UPDATE_EXERCISE = "update_exercise_record";
     public static final String UPDATE_PROFILE = "update_user_profile";
 
-    public List<RecordDraft> interpret(List<DeepSeekToolCall> toolCalls) {
+    public List<RecordDraft> interpret(List<AiToolInvocation> toolCalls) {
         List<RecordDraft> drafts = new ArrayList<>();
-        for (DeepSeekToolCall toolCall : toolCalls) {
-            DeepSeekFunctionCall function = toolCall.getFunction();
-            if (function == null || function.getName() == null) {
+        for (AiToolInvocation toolCall : toolCalls) {
+            if (toolCall.getFunctionName() == null) {
                 continue;
             }
-            JsonObject arguments = parseArguments(function.getArguments());
-            if (INSERT_WEIGHT.equals(function.getName())) {
+            JsonObject arguments = parseArguments(toolCall.getArgumentsJson());
+            if (INSERT_WEIGHT.equals(toolCall.getFunctionName())) {
                 drafts.add(parseWeight(arguments));
-            } else if (INSERT_DIET.equals(function.getName())) {
+            } else if (INSERT_DIET.equals(toolCall.getFunctionName())) {
                 drafts.add(parseDiet(arguments));
-            } else if (INSERT_EXERCISE.equals(function.getName())) {
+            } else if (INSERT_EXERCISE.equals(toolCall.getFunctionName())) {
                 drafts.add(parseExercise(arguments));
             }
         }
         return drafts;
     }
 
-    public List<RecordUpdate> interpretUpdates(List<DeepSeekToolCall> toolCalls) {
+    public List<RecordUpdate> interpretUpdates(List<AiToolInvocation> toolCalls) {
         List<RecordUpdate> updates = new ArrayList<>();
-        for (DeepSeekToolCall toolCall : toolCalls) {
-            DeepSeekFunctionCall function = toolCall.getFunction();
-            if (function == null || function.getName() == null) {
+        for (AiToolInvocation toolCall : toolCalls) {
+            if (toolCall.getFunctionName() == null) {
                 continue;
             }
-            String functionName = function.getName();
+            String functionName = toolCall.getFunctionName();
             if (!UPDATE_WEIGHT.equals(functionName)
                     && !UPDATE_DIET.equals(functionName)
                     && !UPDATE_EXERCISE.equals(functionName)) {
                 continue;
             }
-            JsonObject arguments = parseArguments(function.getArguments());
+            JsonObject arguments = parseArguments(toolCall.getArgumentsJson());
             long recordId = requiredLong(arguments, "record_id");
             if (recordId <= 0) {
                 throw new IllegalArgumentException("Record ID is invalid.");
@@ -93,18 +90,21 @@ public final class AiToolCallInterpreter {
         return updates;
     }
 
-    public ProfileUpdate interpretProfileUpdate(List<DeepSeekToolCall> toolCalls) {
-        for (DeepSeekToolCall toolCall : toolCalls) {
-            DeepSeekFunctionCall function = toolCall.getFunction();
-            if (function == null || !UPDATE_PROFILE.equals(function.getName())) {
+    public ProfileUpdate interpretProfileUpdate(List<AiToolInvocation> toolCalls) {
+        for (AiToolInvocation toolCall : toolCalls) {
+            if (!UPDATE_PROFILE.equals(toolCall.getFunctionName())) {
                 continue;
             }
-            JsonObject arguments = parseArguments(function.getArguments());
+            JsonObject arguments = parseArguments(toolCall.getArgumentsJson());
             String gender = nullableString(arguments, "gender");
             Integer age = nullableInt(arguments, "age");
             Double height = nullableDouble(arguments, "height_cm");
             Double weight = nullableDouble(arguments, "current_weight");
             Double target = nullableDouble(arguments, "target_weight");
+            Long targetDate = arguments.has("target_date")
+                    ? parseRecordDate(arguments, "target_date")
+                    : null;
+            Double dailyCalorieLimit = nullableDouble(arguments, "daily_calorie_limit");
             String activity = nullableString(arguments, "activity_level");
             Boolean takingMeds = nullableBoolean(arguments, "is_taking_meds");
             Long recordDate = arguments.has("record_date")
@@ -112,7 +112,8 @@ public final class AiToolCallInterpreter {
                     : null;
 
             if (gender == null && age == null && height == null && weight == null
-                    && target == null && activity == null && takingMeds == null) {
+                    && target == null && targetDate == null && dailyCalorieLimit == null
+                    && activity == null && takingMeds == null) {
                 throw new IllegalArgumentException("Profile update is empty.");
             }
             if (age != null && (age < 10 || age > 120)) {
@@ -127,8 +128,13 @@ public final class AiToolCallInterpreter {
             if (target != null && (target < 20 || target > 400)) {
                 throw new IllegalArgumentException("Target weight is outside the supported range.");
             }
+            if (dailyCalorieLimit != null
+                    && (dailyCalorieLimit < 800 || dailyCalorieLimit > 8000)) {
+                throw new IllegalArgumentException("Calorie limit is outside the supported range.");
+            }
             return new ProfileUpdate(
-                    gender, age, height, weight, target, activity, takingMeds, recordDate);
+                    gender, age, height, weight, target, targetDate,
+                    dailyCalorieLimit, activity, takingMeds, recordDate);
         }
         return null;
     }
@@ -195,7 +201,11 @@ public final class AiToolCallInterpreter {
     }
 
     private long parseRecordDate(JsonObject arguments) {
-        String rawDate = optionalString(arguments, "record_date").trim();
+        return parseRecordDate(arguments, "record_date");
+    }
+
+    private long parseRecordDate(JsonObject arguments, String fieldName) {
+        String rawDate = optionalString(arguments, fieldName).trim();
         if (!rawDate.isEmpty()) {
             try {
                 LocalDate date = LocalDate.parse(rawDate);

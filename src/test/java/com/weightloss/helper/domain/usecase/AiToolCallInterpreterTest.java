@@ -1,14 +1,18 @@
 package com.weightloss.helper.domain.usecase;
 
 import com.google.gson.Gson;
+import com.weightloss.helper.data.remote.deepseek.DeepSeekFunctionCall;
 import com.weightloss.helper.data.remote.deepseek.DeepSeekChatResponse;
 import com.weightloss.helper.data.remote.deepseek.DeepSeekChatResult;
+import com.weightloss.helper.data.remote.deepseek.DeepSeekToolCall;
+import com.weightloss.helper.domain.ai.AiToolInvocation;
 import com.weightloss.helper.domain.model.RecordDraft;
 import com.weightloss.helper.domain.model.RecordUpdate;
 import com.weightloss.helper.domain.model.ProfileUpdate;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -50,7 +54,7 @@ public final class AiToolCallInterpreterTest {
                 new Gson().fromJson(json, DeepSeekChatResponse.class);
         DeepSeekChatResult result = response.toResult();
         List<RecordDraft> drafts =
-                new AiToolCallInterpreter().interpret(result.getToolCalls());
+                new AiToolCallInterpreter().interpret(toInvocations(result));
 
         assertEquals(2, drafts.size());
         assertEquals(RecordDraft.Type.WEIGHT, drafts.get(0).getType());
@@ -97,8 +101,8 @@ public final class AiToolCallInterpreterTest {
                 new Gson().fromJson(json, DeepSeekChatResponse.class);
         DeepSeekChatResult result = response.toResult();
         AiToolCallInterpreter interpreter = new AiToolCallInterpreter();
-        List<RecordDraft> inserts = interpreter.interpret(result.getToolCalls());
-        List<RecordUpdate> updates = interpreter.interpretUpdates(result.getToolCalls());
+        List<RecordDraft> inserts = interpreter.interpret(toInvocations(result));
+        List<RecordUpdate> updates = interpreter.interpretUpdates(toInvocations(result));
 
         assertEquals(1, inserts.size());
         assertEquals(RecordDraft.Type.EXERCISE, inserts.get(0).getType());
@@ -123,7 +127,7 @@ public final class AiToolCallInterpreterTest {
                         "type": "function",
                         "function": {
                           "name": "update_user_profile",
-                          "arguments": "{\\"age\\":20,\\"height_cm\\":180,\\"current_weight\\":72,\\"record_date\\":\\"2026-10-25\\"}"
+                          "arguments": "{\\"age\\":20,\\"height_cm\\":180,\\"current_weight\\":72,\\"target_date\\":\\"2027-03-01\\",\\"daily_calorie_limit\\":1800,\\"record_date\\":\\"2026-10-25\\"}"
                         }
                       }]
                     }
@@ -134,11 +138,25 @@ public final class AiToolCallInterpreterTest {
         DeepSeekChatResponse response =
                 new Gson().fromJson(json, DeepSeekChatResponse.class);
         ProfileUpdate profile = new AiToolCallInterpreter()
-                .interpretProfileUpdate(response.toResult().getToolCalls());
+                .interpretProfileUpdate(toInvocations(response.toResult()));
 
         assertEquals(Integer.valueOf(20), profile.getAge());
         assertEquals(Double.valueOf(180d), profile.getHeightCm());
         assertEquals(Double.valueOf(72d), profile.getCurrentWeight());
+        assertEquals(Double.valueOf(1800d), profile.getDailyCalorieLimit());
+        assertTrue(profile.getTargetDate() > 0);
         assertTrue(profile.getRecordDate() > 0);
+    }
+
+    private List<AiToolInvocation> toInvocations(DeepSeekChatResult result) {
+        List<AiToolInvocation> invocations = new ArrayList<>();
+        for (DeepSeekToolCall call : result.getToolCalls()) {
+            DeepSeekFunctionCall function = call.getFunction();
+            if (function != null) {
+                invocations.add(new AiToolInvocation(
+                        call.getId(), function.getName(), function.getArguments()));
+            }
+        }
+        return invocations;
     }
 }

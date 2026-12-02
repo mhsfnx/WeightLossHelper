@@ -1,0 +1,134 @@
+WeightLossHelper v1.1.0 回归测试日志
+记录日期：2026-11-30
+Git HEAD：25a3cb3
+测试对象：包含当前未提交修改的工作区
+
+============================================================
+一、构建与自动化测试
+============================================================
+
+命令：
+.\gradlew.bat clean testDebugUnitTest assembleDebug lintDebug --console=plain
+
+结果：
+BUILD SUCCESSFUL
+执行任务：51
+
+JUnit：
+Tests:   5
+Failures: 0
+Errors:   0
+Skipped:  0
+
+测试类：
+- com.weightloss.helper.data.local.EntityMapperTest
+  tests=1 failures=0 errors=0 skipped=0
+- com.weightloss.helper.data.remote.qwen.QwenVisionRequestTest
+  tests=1 failures=0 errors=0 skipped=0
+- com.weightloss.helper.domain.usecase.AiToolCallInterpreterTest
+  tests=3 failures=0 errors=0 skipped=0
+
+Lint：
+0 errors, 39 warnings
+
+Lint 警告类别：
+- RtlHardcoded: 18
+- TypographyDashes: 5
+- NewerVersionAvailable: 4
+- Overdraw: 4
+- AndroidGradlePluginVersion: 1
+- DataExtractionRules: 1
+- DefaultLocale: 1
+- DisableBaselineAlignment: 1
+- DrawAllocation: 1
+- GradleDependency: 1
+- OldTargetApi: 1
+- UselessParent: 1
+
+APK：
+Path: build/outputs/apk/debug/WeightLossHelper-debug.apk
+Size: 3,034,269 bytes
+SHA-256: F1B60A9C1F1E65AEB5F13B86769C74595301B6D06EF5027CCA08DA14C6B35EF8
+Package: com.weightloss.helper
+versionCode: 2
+versionName: 1.1.0
+
+Room：
+Schema: 4
+IdentityHash: e4d588e63a9b46163035a30439d80ecd
+
+============================================================
+二、架构回归检查
+============================================================
+
+PASS: UI layer has no direct Room Entity or LocalDataRepository reference.
+PASS: MainActivity has no direct repository/database construction.
+PASS: ChatController contains no concrete provider transport/request types.
+PASS: AppContainer is used as the composition root.
+PASS: LocalDataRepository was replaced by focused repository interfaces.
+
+统计：
+MainActivity=261 lines
+ChatController=673 lines
+ImageAttachmentController=325 lines
+
+============================================================
+三、模拟器冒烟测试
+============================================================
+
+AVD: WeightLossHelper_API_35
+OS: Android 15 / API 35
+ADB serial: emulator-5554
+Boot completed: PASS
+
+安装命令：
+adb install -r -t build/outputs/apk/debug/WeightLossHelper-debug.apk
+
+安装：PASS
+应用启动：PASS（约 2.6 秒）
+旧聊天与健康数据保留：PASS
+AI 页面：PASS
+记录页面：PASS
+用户页面：PASS
+DeepSeek 余额读取：PASS
+Qwen 余额“暂不支持”提示：PASS
+图片按钮及拍照/相册对话框：PASS
+应用进程 FATAL EXCEPTION：未发现
+应用进程 Room 迁移错误：未发现
+应用进程 SQLite 异常：未发现
+
+备注：
+系统 logcat 中存在与本应用无关的 Telephony/Finsky 错误，因此应用异常检查按应用 PID 过滤。
+
+============================================================
+四、源码快照
+============================================================
+
+Path: quality/2026-11-30/artifacts/source/WeightLossHelper-v1.1.0-source-2026-11-30.zip
+Size: 191,899 bytes
+SHA-256: 2C9B2C5951CE1ACDDB875D7E36D051C42819EAC1D5332590AA20D7FA34B2A60F
+
+排除项：
+.git
+.idea
+.gradle
+build
+local.properties
+*.iml
+releases
+quality
+
+快照检查：
+PASS: source snapshot contains no IDE, VCS, build output, local config, quality artifacts, or *.iml files.
+
+============================================================
+五、最终结论
+============================================================
+
+PASS：当前工作区的 v1.1.0 Debug 构建通过本次回归范围。
+
+仍需后续验证：
+- 真机相机与相册流程
+- 真实 DeepSeek + Qwen 端到端网络调用
+- Release 签名与正式发布流程
+- 39 条 Lint 警告的后续治理

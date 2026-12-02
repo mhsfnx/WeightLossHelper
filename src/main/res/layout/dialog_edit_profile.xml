@@ -112,6 +112,44 @@
 
         <TextView
             style="@style/Widget.WeightLoss.FormLabel"
+            android:text="@string/profile_target_date_label" />
+
+        <EditText
+            android:id="@+id/input_target_date"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="7dp"
+            android:background="@drawable/bg_api_field"
+            android:hint="@string/profile_target_date_hint"
+            android:importantForAutofill="no"
+            android:inputType="date"
+            android:maxLines="1"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <TextView
+            style="@style/Widget.WeightLoss.FormLabel"
+            android:text="@string/profile_daily_calorie_label" />
+
+        <EditText
+            android:id="@+id/input_daily_calorie"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="7dp"
+            android:background="@drawable/bg_api_field"
+            android:hint="@string/profile_daily_calorie_hint"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:maxLines="1"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <TextView
+            style="@style/Widget.WeightLoss.FormLabel"
             android:text="@string/profile_activity_label" />
 
         <Spinner

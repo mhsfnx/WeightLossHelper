@@ -10,10 +10,14 @@
     <color name="accent_ring">#9DBAA1</color>
     <color name="accent_ring_fill">#F3F8F3</color>
     <color name="on_accent">#FFFFFF</color>
+    <color name="danger">#B3261E</color>
     <color name="outline">#E3E0D8</color>
     <color name="chart_grid">#EDEAE3</color>
     <color name="chart_bar">#8EA58E</color>
     <color name="chart_exercise">#D58B61</color>
     <color name="chart_target">#C2874F</color>
+    <color name="nutrition_protein">#4F6F52</color>
+    <color name="nutrition_fat">#D58B61</color>
+    <color name="nutrition_carbs">#B58A4A</color>
     <color name="pressed_overlay">#165B745C</color>
 </resources>
